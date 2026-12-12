@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Echoes (回響) - 真實關係定位與溝通回饋</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #fff8f6 0%, #f7f4ff 50%, #f2f8ff 100%);
+        }
+        /* Fluid Full-Screen Responsive App Container */
+        .app-shell {
+            width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0 auto;
+            background: linear-gradient(145deg, #fff9f7 0%, #f6f3ff 55%, #f0f7ff 100%);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            transition: background-image 0.35s ease, background-color 0.35s ease;
+        }
+        .app-bg-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            transition: background-color 0.3s ease;
+        }
+        .content-container {
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }
+        .soft-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 10px 30px -10px rgba(139, 92, 246, 0.08), 0 4px 12px -4px rgba(244, 114, 182, 0.06);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slideDown {
+            from { transform: translateY(-110%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .push-banner-enter {
+            animation: slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Walking Mascot Animations */
+        @keyframes mascotWalkAcross {
+            0%   { left: 6%; transform: scaleX(1); }
+            46%  { left: calc(94% - 44px); transform: scaleX(1); }
+            50%  { left: calc(94% - 44px); transform: scaleX(-1); }
+            96%  { left: 6%; transform: scaleX(-1); }
+            100% { left: 6%; transform: scaleX(1); }
+        }
+        @keyframes mascotBob {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50%      { transform: translateY(-4px) rotate(3deg); }
+        }
+        @keyframes mascotCornerFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50%      { transform: translateY(-3px) scale(1.04); }
+        }
+        @keyframes mascotJump {
+            0%, 100% { transform: translateY(0) scale(1); }
+            40%      { transform: translateY(-14px) scale(1.12); }
+        }
+        .header-mascot-track {
+            animation: mascotWalkAcross 20s linear infinite;
+        }
+        .header-mascot-track:hover {
+            animation-play-state: paused;
+        }
+        .mascot-bobbing {
+            animation: mascotBob 0.65s ease-in-out infinite;
+        }
+        .mascot-jumping {
+            animation: mascotJump 0.45s ease-out;
+        }
+        .corner-mascot {
+            animation: mascotCornerFloat 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-700">
+
+    <div id="appShell" class="app-shell">
+        <div id="appBgOverlay" class="app-bg-overlay bg-slate-50/0"></div>
+
+        <!-- ========================================== -->
+        <!-- ONBOARDING FLOW: 1. GOOGLE LOGIN           -->
+        <!-- ========================================== -->
+        <div id="screen-login" class="fixed inset-0 z-50 bg-gradient-to-br from-rose-50 via-violet-50 to-sky-50 flex flex-col items-center justify-center p-5">
+            <div class="w-full max-w-md soft-card rounded-[2rem] p-8 space-y-6 text-center">
+                <div class="w-20 h-20 rounded-[1.75rem] bg-gradient-to-tr from-violet-500 via-fuchsia-400 to-rose-400 flex items-center justify-center text-white mx-auto shadow-lg shadow-rose-200/70 rotate-3">
+                    <span class="text-3xl">🫧</span>
+                </div>
+                <div class="space-y-2">
+                    <span class="inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-rose-100/80 text-rose-600">只屬於好朋友的小宇宙 ✨</span>
+                    <h1 class="text-2xl font-extrabold text-slate-800 tracking-tight">嗨，歡迎來到 Echoes</h1>
+                    <p class="text-xs text-slate-500 leading-relaxed">把說不出口的小心情變成溫柔回響 · 一起存下相處的每個瞬間</p>
+                </div>
+
+                <!-- Google Account Selection / Sign-in -->
+                <div class="space-y-3 pt-1">
+                    <button id="googleOAuthBtn" onclick="startGoogleSignIn()" class="w-full py-3.5 px-4 bg-white hover:bg-rose-50/40 text-slate-800 border border-slate-200/90 rounded-2xl shadow-sm hover:shadow-md transition flex items-center justify-center gap-3 font-bold text-sm active:scale-[0.98]">
+                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+                            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                        </svg>
+                        <span id="googleOAuthBtnText">使用 Google 帳戶登入</span>
+                    </button>
+                    <p id="googleAuthStatus" class="text-xs text-indigo-600 font-medium hidden">正在連接 Google 帳戶驗證...</p>
+
+                    <!-- Domain Diagnostic Helper for Other Devices / Embedded Frames -->
+                    <div id="domainHelperBox" class="hidden text-left p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-amber-900">⚠️ 此裝置目前網域尚未加入 Firebase 白名單</span>
+                            <button onclick="copyCurrentHostname()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold rounded-lg transition shrink-0">
+                                複製此網域
+                            </button>
+                        </div>
+                        <p class="text-[11px] font-mono bg-white px-2.5 py-1.5 rounded-lg border border-amber-200 text-slate-800 break-all" id="currentHostnameText"></p>
+                        <p class="text-[10px] text-amber-800 leading-relaxed">
+                            請複製上方網域貼到 Firebase → <strong>Authentication → 設定 → 已獲授權的網域</strong>，即可在所有裝置順利登入。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Authenticated Google Accounts Switcher -->
+                <div id="googleChooserBox" class="hidden text-left bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-800">已驗證的 Google 帳戶</span>
+                        <button onclick="document.getElementById('googleChooserBox').classList.add('hidden')" class="text-[11px] text-slate-400 hover:text-slate-600">關閉</button>
+                    </div>
+                    <div id="savedGoogleAccountsList" class="space-y-2"></div>
+                    <button onclick="triggerRealGoogleOAuth()" class="w-full p-2.5 rounded-xl bg-white hover:bg-indigo-50/70 border border-dashed border-slate-300 hover:border-indigo-400 flex items-center justify-center gap-2 text-xs font-bold text-slate-600 hover:text-indigo-600 transition">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>使用其他 Google 帳戶重新驗證</span>
+                    </button>
+                </div>
+
+                <p class="text-[11px] text-slate-400">點一下用 Google 帳號進來，隨時都能換別的帳號喔 🌿</p>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- ONBOARDING FLOW: 2. PROFILE SETUP          -->
+        <!-- ========================================== -->
+        <div id="screen-profile-setup" class="hidden fixed inset-0 z-50 bg-gradient-to-br from-rose-50 via-violet-50 to-sky-50 flex flex-col items-center justify-center p-5">
+            <div class="w-full max-w-md soft-card rounded-[2rem] p-7 space-y-5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-violet-100/80 text-violet-700">第 1 步 · 先認識一下你 ✨</span>
+                    <button onclick="reselectGoogleAccount()" class="text-[11px] font-bold text-rose-500 hover:text-rose-600 underline">
+                        換個帳號
+                    </button>
+                </div>
+
+                <!-- Current Logged-in Google Account Banner -->
+                <div class="p-3 rounded-2xl bg-white/80 border border-slate-200/70 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24">
+                                <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                                <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                                <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+                                <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-semibold text-slate-400 block">現在登入的是</span>
+                            <span id="setupEmailBadge" class="text-xs font-bold text-slate-800 truncate block">尚未選擇</span>
+                        </div>
+                    </div>
+                    <button onclick="reselectGoogleAccount()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-[11px] font-bold transition shrink-0">
+                        重選
+                    </button>
+                </div>
+
+                <div class="space-y-1">
+                    <h2 class="text-xl font-extrabold text-slate-800">好朋友平時怎麼叫你？🌷</h2>
+                    <p class="text-xs text-slate-500">填個親切的稱呼和全名，待會連上線就能一眼認出彼此啦</p>
+                </div>
+
+                <div class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">你的稱呼 / 小名 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="inputUserNickname" placeholder="例如：阿文、Alex、小欣" class="w-full bg-white/90 border border-slate-200 rounded-2xl px-4 py-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-400">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">你的全名 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="inputUserFullName" placeholder="例如：陳大文（給好朋友確認是你本人）" class="w-full bg-white/90 border border-slate-200 rounded-2xl px-4 py-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-400">
+                    </div>
+                </div>
+
+                <p id="profileSetupError" class="text-xs text-rose-500 font-medium hidden">別忘了填寫你的稱呼和全名喔～</p>
+
+                <button onclick="saveUserProfileAndNext()" class="w-full py-3.5 bg-gradient-to-r from-violet-500 to-rose-400 hover:opacity-95 text-white text-xs font-bold rounded-2xl shadow-md shadow-violet-200 transition flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                    <span>好啦，去找好朋友連上線</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- ONBOARDING FLOW: 3. BECOME CLOSE FRIENDS   -->
+        <!-- ========================================== -->
+        <div id="screen-add-friend" class="hidden fixed inset-0 z-50 bg-gradient-to-br from-rose-50 via-violet-50 to-sky-50 flex flex-col items-center justify-center p-5 overflow-y-auto">
+            <div class="w-full max-w-md soft-card rounded-[2rem] p-7 space-y-5 my-auto">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-rose-100/80 text-rose-600">第 2 步 · 交換專屬暗號 💌</span>
+                    <button onclick="reselectGoogleAccount()" class="text-[11px] font-bold text-slate-500 hover:text-rose-500 underline">
+                        換個帳號
+                    </button>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-white/80 border border-slate-200/70 flex items-center justify-between text-xs">
+                    <span class="text-slate-500 truncate">帳號：<strong id="addFriendEmailDisplay" class="text-slate-800"></strong></span>
+                    <span id="welcomeUserLabel" class="font-bold text-violet-600 shrink-0 ml-2">嗨！</span>
+                </div>
+
+                <div class="space-y-1">
+                    <h2 class="text-xl font-extrabold text-slate-800">跟好朋友連上線 🤝</h2>
+                    <p class="text-xs text-slate-500">把你的專屬暗號傳給對方，或直接輸入對方的暗號，就能開啟你們的秘密小空間！</p>
+                </div>
+
+                <!-- My Invite Code Box -->
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-violet-50 to-rose-50 border border-violet-100 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-bold text-violet-600 block">我的專屬好友暗號</span>
+                        <span id="myInviteCodeDisplay" class="text-base font-extrabold text-slate-800 tracking-widest">ECHO-8829</span>
+                    </div>
+                    <button onclick="copyMyInviteCode()" class="px-3.5 py-2 bg-white hover:bg-violet-500 text-violet-600 hover:text-white border border-violet-200 text-[11px] font-bold rounded-xl transition flex items-center gap-1 shadow-2xs">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製暗號
+                    </button>
+                </div>
+
+                <!-- Enter Friend's Invite Code / Email -->
+                <div class="space-y-2.5 pt-1">
+                    <label class="block text-xs font-bold text-slate-700">輸入好朋友的暗號：</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="friendInviteInput" placeholder="例如：ECHO-2026" class="flex-1 bg-white/90 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs focus:outline-none focus:ring-2 focus:ring-violet-400">
+                        <button onclick="pairNewFriendByCode()" class="px-4 py-3 bg-gradient-to-r from-violet-500 to-rose-400 hover:opacity-95 text-white text-xs font-bold rounded-2xl shadow-sm transition shrink-0">
+                            連上線 ✨
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Paired Friends List (Real Cloud Pairs Only) -->
+                <div class="space-y-2 pt-2 border-t border-slate-200/60">
+                    <p class="text-[11px] font-bold text-slate-500">已經連上線的好朋友：</p>
+                    <div id="cloudPairedFriendsList" class="space-y-2 pt-1">
+                        <p class="text-[11px] text-slate-400 bg-white/70 p-3.5 rounded-2xl border border-slate-200/60 text-center">還沒連上任何好朋友呢，快在上面輸入對方的暗號吧 🎈</p>
+                    </div>
+                    <div id="firestoreRulesNotice" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-left space-y-1.5">
+                        <p class="text-[11px] font-bold text-amber-800">⚠️ 需設定 Firestore 安全規則以啟用跨帳號同步</p>
+                        <p class="text-[10px] text-amber-700 leading-relaxed">請前往 Firebase 主控台 → <strong>Firestore Database</strong> → <strong>規則 (Rules)</strong>，貼上安全規則並點擊「發布」即可解除權限限制。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Simulated iOS/Android System Push Notification Banner -->
+        <div id="pushNotification" class="hidden fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-50 bg-slate-900/95 backdrop-blur-md text-white p-3.5 rounded-2xl shadow-2xl border border-slate-700/80 cursor-pointer" onclick="hidePush()">
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="bell-ring" class="w-4 h-4 text-white"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-indigo-300 tracking-wide">ECHOES 系統推播</span>
+                        <span class="text-[10px] text-slate-400">剛剛</span>
+                    </div>
+                    <p id="pushTitle" class="text-xs font-semibold text-white mt-0.5 truncate">關係通知</p>
+                    <p id="pushBody" class="text-[11px] text-slate-300 mt-0.5 leading-snug line-clamp-2">點擊進入 App 查看詳細內容</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PIN / Face ID Security Lock Overlay -->
+        <div id="securityOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-xl text-white flex flex-col items-center justify-between p-8">
+            <div class="w-full text-center mt-10">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="lock" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-lg font-bold tracking-tight">Echoes 安全鎖保護中</h2>
+                <p class="text-xs text-slate-400 mt-1">請輸入 4 位數 PIN 碼或使用面容解鎖（預設 1234）</p>
+                
+                <!-- PIN Dots -->
+                <div class="flex justify-center gap-3 my-6" id="pinDots">
+                    <span class="w-3.5 h-3.5 rounded-full border border-slate-500"></span>
+                    <span class="w-3.5 h-3.5 rounded-full border border-slate-500"></span>
+                    <span class="w-3.5 h-3.5 rounded-full border border-slate-500"></span>
+                    <span class="w-3.5 h-3.5 rounded-full border border-slate-500"></span>
+                </div>
+                <p id="pinError" class="text-xs text-rose-400 h-4"></p>
+            </div>
+
+            <!-- Keypad -->
+            <div class="grid grid-cols-3 gap-4 w-full max-w-[260px] mb-4">
+                <button onclick="enterPin('1')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">1</button>
+                <button onclick="enterPin('2')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">2</button>
+                <button onclick="enterPin('3')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">3</button>
+                <button onclick="enterPin('4')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">4</button>
+                <button onclick="enterPin('5')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">5</button>
+                <button onclick="enterPin('6')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">6</button>
+                <button onclick="enterPin('7')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">7</button>
+                <button onclick="enterPin('8')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">8</button>
+                <button onclick="enterPin('9')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">9</button>
+                <button onclick="unlockApp()" class="h-14 rounded-full bg-indigo-600/30 text-indigo-300 hover:bg-indigo-600/50 flex items-center justify-center transition active:scale-95" title="Face ID 解鎖">
+                    <i data-lucide="scan-face" class="w-6 h-6"></i>
+                </button>
+                <button onclick="enterPin('0')" class="h-14 rounded-full bg-slate-800/80 hover:bg-slate-700 text-lg font-semibold transition active:scale-95">0</button>
+                <button onclick="clearPin()" class="h-14 rounded-full text-slate-400 hover:text-white flex items-center justify-center transition active:scale-95">
+                    <i data-lucide="delete" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Top App Header -->
+        <header class="bg-white/85 backdrop-blur-lg border-b border-white/90 px-4 sm:px-6 lg:px-8 pt-6 pb-3.5 sticky top-0 z-30 shadow-2xs relative overflow-hidden">
+            <!-- Walking Cartoon Mascot Track on Top White Header -->
+            <div id="headerMascotWalker" onclick="interactWithMascot()" title="點點我跟你打招呼 ✨" class="header-mascot-track absolute top-0.5 z-40 cursor-pointer select-none flex items-center gap-1">
+                <div id="headerMascotSprite" class="mascot-bobbing w-9 h-9 flex items-center justify-center drop-shadow-xs">
+                    <!-- Rendered via JS -->
+                </div>
+                <span id="mascotSpeechBubble" class="hidden text-[10px] font-bold bg-white/95 text-violet-600 px-2 py-0.5 rounded-full border border-violet-200 shadow-xs whitespace-nowrap">
+                    嗨呀～✨
+                </span>
+            </div>
+
+            <div class="content-container flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-violet-500 via-fuchsia-400 to-rose-400 flex items-center justify-center text-white shadow-sm shrink-0">
+                        <span class="text-lg">🫧</span>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-extrabold text-slate-800 text-base sm:text-lg tracking-tight">Echoes</span>
+                            <span id="headerModeBadge" class="text-[10px] sm:text-xs font-semibold px-2.5 py-0.5 bg-violet-100/80 text-violet-700 rounded-full shrink-0">溫柔保護中</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500 truncate max-w-[180px] sm:max-w-md md:max-w-lg" id="headerAccountSub">只屬於你們的小宇宙 ✨</p>
+                    </div>
+                </div>
+
+                <!-- Friend Selector & Lock Button -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <div class="relative">
+                        <select id="friendSelector" onchange="selectFriend(this.value)" class="appearance-none bg-white/90 hover:bg-white text-slate-800 text-xs sm:text-sm font-bold py-2 pl-3.5 pr-8 rounded-2xl border border-slate-200/80 focus:outline-none focus:ring-2 focus:ring-violet-400 cursor-pointer transition max-w-[140px] sm:max-w-[220px] truncate shadow-2xs">
+                            <option value="" disabled selected>還沒連上好友</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                    <button onclick="openAddFriendScreen()" class="p-2 sm:px-3.5 sm:py-2 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-2xl transition flex items-center gap-1.5 text-xs font-bold" title="找新朋友連上線">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">加好友</span>
+                    </button>
+                    <button onclick="openThemeModal()" class="p-2 sm:px-3.5 sm:py-2 text-violet-600 bg-violet-50 hover:bg-violet-100 rounded-2xl transition flex items-center gap-1.5 text-xs font-bold" title="設定卡通小夥伴與背景">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">卡通主題</span>
+                    </button>
+                    <button onclick="lockApp()" class="p-2 text-slate-400 hover:text-violet-600 hover:bg-white rounded-2xl transition" title="先鎖起來">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Scrollable Main Body -->
+        <main class="flex-1 w-full content-container px-4 sm:px-6 lg:px-8 py-5 pb-28 space-y-5">
+
+            <!-- ========================================== -->
+            <!-- TAB 1: 關係定位與好感趨勢 (Positioning & Trend) -->
+            <!-- ========================================== -->
+            <section id="view-positioning" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+                
+                <!-- Daily Affection Score & Dual Mode Card -->
+                <div class="lg:col-span-7 soft-card rounded-3xl p-5 sm:p-6 space-y-4 relative overflow-visible">
+                    <!-- Corner Mascot 1 -->
+                    <div id="cornerMascotCard1" onclick="interactWithMascot()" class="corner-mascot absolute -top-4 -right-2 w-12 h-12 z-20 cursor-pointer select-none flex items-center justify-center drop-shadow-sm"></div>
+
+                    <div class="flex items-start justify-between gap-2 pr-8">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-sm font-extrabold text-slate-800">💛 <span id="scoreCardFriendName">好朋友</span>今天對你的感覺</span>
+                            </div>
+                            <p id="modeDescriptionText" class="text-[11px] text-slate-500 mt-0.5">溫柔保護中：先看大概區間，不被單日小情緒影響～</p>
+                        </div>
+                        <button onclick="toggleHonestMode()" id="honestModeBtn" class="px-3 py-1.5 rounded-2xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-[11px] font-bold transition flex items-center gap-1 shrink-0">
+                            <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+                            <span id="honestModeBtnLabel">看真實分數</span>
+                        </button>
+                    </div>
+
+                    <!-- Main Score / Range Display -->
+                    <div class="p-4 rounded-3xl bg-gradient-to-br from-violet-100/60 via-white to-rose-100/60 border border-white flex items-center justify-between gap-3">
+                        <div>
+                            <span id="affectionStatusBadge" class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 mb-1.5">相處得很舒服 🌿</span>
+                            <div id="affectionDisplayMain" class="text-xl font-extrabold text-slate-800 tracking-tight">70～80 分 舒適區間</div>
+                            <p id="affectionDisplaySub" class="text-[11px] text-slate-500 mt-0.5">每天由對方隨手打卡記錄的真實感受</p>
+                        </div>
+                    </div>
+
+                    <!-- Affection Trend Chart -->
+                    <div class="pt-1 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                <i data-lucide="trending-up" class="w-3.5 h-3.5 text-violet-500"></i> 最近的心情溫度變化
+                            </span>
+                            <div class="inline-flex rounded-xl bg-slate-100/80 p-1 text-[11px] font-semibold">
+                                <button onclick="setTrendRange(7)" id="trend-btn-7" class="px-2.5 py-0.5 rounded-lg bg-white text-violet-600 shadow-2xs">這 7 天</button>
+                                <button onclick="setTrendRange(30)" id="trend-btn-30" class="px-2.5 py-0.5 rounded-lg text-slate-500 hover:text-slate-800">這 30 天</button>
+                            </div>
+                        </div>
+                        <div id="trendChartContainer" class="w-full h-36 sm:h-48 lg:h-52 bg-white/70 rounded-2xl border border-slate-100 p-2 sm:p-3 relative">
+                            <!-- SVG Chart Rendered via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bidirectional Custom Relationship Positioning Card -->
+                <div class="lg:col-span-5 soft-card rounded-3xl p-5 sm:p-6 space-y-4 relative overflow-visible">
+                    <!-- Corner Mascot 2 -->
+                    <div id="cornerMascotCard2" onclick="interactWithMascot()" class="corner-mascot absolute -bottom-3 -right-2 w-12 h-12 z-20 cursor-pointer select-none flex items-center justify-center drop-shadow-sm"></div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <span>🧸</span>
+                            我們眼中的彼此
+                        </h2>
+                        <button onclick="openModal('greetingModal')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] sm:text-xs font-bold rounded-2xl transition flex items-center gap-1 shrink-0">
+                            <i data-lucide="send" class="w-3 h-3"></i> 傳個小問候
+                        </button>
+                    </div>
+
+                    <!-- Comparison Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                        <!-- My Custom Definition -->
+                        <div class="p-3.5 rounded-2xl bg-violet-50/60 border border-violet-100/80 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-violet-700">我心裡的這段友誼 ✍️</span>
+                                <span class="text-[10px] text-violet-400">隨時可以改</span>
+                            </div>
+                            <textarea id="myCustomPosInput" rows="2" class="w-full bg-white/90 border border-violet-200/70 rounded-2xl p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none" placeholder="寫下你覺得你們是什麼樣的好朋友..."></textarea>
+                            <button onclick="saveMyCustomPosition()" class="w-full py-2 bg-gradient-to-r from-violet-500 to-rose-400 hover:opacity-95 text-white text-[11px] font-bold rounded-xl transition">
+                                記下來 ✨
+                            </button>
+                        </div>
+
+                        <!-- Friend's Custom Definition -->
+                        <div class="p-3.5 rounded-2xl bg-rose-50/50 border border-rose-100/80 space-y-2 flex flex-col justify-between">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-bold text-rose-700"><span id="friendShortName">好朋友</span>寫下的悄悄話 💌</span>
+                                    <span class="text-[10px] px-2 py-0.5 bg-white rounded-full text-rose-500 font-medium">對方寫的</span>
+                                </div>
+                                <p id="friendCustomPosDisplay" class="text-xs text-slate-700 leading-relaxed bg-white/90 p-3 rounded-2xl border border-rose-100/60 min-h-[54px]">
+                                    對方還沒寫下悄悄話喔～
+                                </p>
+                            </div>
+                            <p class="text-[10px] text-slate-400">看看彼此心裡的想法是不是一樣默契 🌷</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 2: 盲點回饋箱 (Constructive Feedback)    -->
+            <!-- ========================================== -->
+            <section id="view-feedback" class="tab-view hidden space-y-4">
+                <div class="soft-card rounded-3xl p-5 flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-800">🌱 溫柔小提醒（相處盲點紙條）</h2>
+                        <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">來自 <span id="feedbackFriendName" class="font-bold text-violet-600">好朋友</span> 的真心小建議，讓我們相處得更自在</p>
+                    </div>
+                </div>
+
+                <div id="feedbackListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                    <!-- Populated via JS -->
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 3: 溝通中介 (Conflict Buffer)            -->
+            <!-- ========================================== -->
+            <section id="view-conflict" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+                <div class="lg:col-span-5 soft-card rounded-3xl p-5 space-y-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-extrabold text-slate-800">💬 悄悄話小房間</h2>
+                            <p class="text-[11px] sm:text-xs text-slate-500">兩個人都點頭準備好了，就能在這裡好好聊聊</p>
+                        </div>
+                        <span id="unlockStatusBadge" class="text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full bg-amber-100/80 text-amber-700 shrink-0">等兩個人點頭</span>
+                    </div>
+
+                    <div id="unlockActionBox" class="p-4 rounded-2xl bg-white/80 border border-slate-100 space-y-3">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Unlocked Chat Area -->
+                <div id="conflictChatContainer" class="hidden lg:col-span-7 soft-card rounded-3xl p-5 space-y-3">
+                    <div id="chatMessagesList" class="space-y-2.5 max-h-80 sm:max-h-96 overflow-y-auto pr-1">
+                    </div>
+                    <div class="flex gap-2 pt-2 border-t border-slate-100">
+                        <input type="text" id="conflictChatInput" placeholder="想跟對方說些什麼呢..." class="flex-1 bg-white/90 border border-slate-200 rounded-2xl px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-violet-400">
+                        <button onclick="sendConflictMessage()" class="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-rose-400 hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-2xl transition shrink-0">
+                            送出
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 4: 相片回憶區 (Shared & Private Memories)  -->
+            <!-- ========================================== -->
+            <section id="view-memories" class="tab-view hidden space-y-4">
+                
+                <!-- Memory Buffer Banner -->
+                <div class="bg-gradient-to-r from-rose-100/80 to-amber-50/80 border border-white rounded-3xl p-4 flex items-start gap-3 shadow-2xs">
+                    <div class="w-9 h-9 rounded-2xl bg-white text-rose-500 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                        <span class="text-base">📸</span>
+                    </div>
+                    <div class="space-y-0.5">
+                        <h3 class="text-xs font-extrabold text-rose-900">我們的回憶拍立得 · 想存多少都可以</h3>
+                        <p class="text-[11px] text-rose-800/80 leading-relaxed">
+                            可以放<strong>「兩個人一起看」</strong>的合照，也能偷偷存<strong>「只有自己看」</strong>的心情小日記喔！
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Privacy Filter Tabs & Upload Action Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex rounded-2xl bg-white/80 p-1 text-xs font-bold border border-slate-100">
+                        <button onclick="setPhotoFilter('shared')" id="filter-shared" class="px-3.5 py-1.5 rounded-xl bg-violet-100 text-violet-700 transition flex items-center gap-1">
+                            <i data-lucide="users" class="w-3.5 h-3.5"></i> 兩個人一起看 (<span id="sharedPhotoCount">0</span>)
+                        </button>
+                        <button onclick="setPhotoFilter('private')" id="filter-private" class="px-3.5 py-1.5 rounded-xl text-slate-500 hover:text-slate-800 transition flex items-center gap-1">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i> 只有自己看 (<span id="privatePhotoCount">0</span>)
+                        </button>
+                    </div>
+                    <button onclick="openAddPhotoModal()" class="px-4 py-2 bg-gradient-to-r from-violet-500 to-rose-400 hover:opacity-95 text-white text-xs font-bold rounded-2xl shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> 放張新照片
+                    </button>
+                </div>
+
+                <!-- Photo Grid -->
+                <div id="sharedPhotoGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <!-- Populated via JS -->
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 5: 多裝置與安全 (Multi-Device & Security) -->
+            <!-- ========================================== -->
+            <section id="view-devices" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+                <div class="lg:col-span-5 space-y-4">
+                    <!-- Current Logged-in Google Account Card -->
+                    <div class="soft-card rounded-3xl p-5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-violet-100 to-rose-100 text-violet-700 font-extrabold text-base flex items-center justify-center shrink-0" id="accountAvatarInitial">
+                                -
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-extrabold text-slate-800 truncate"><span id="accountProfileDisplay">還沒填寫資料</span></p>
+                                <p class="text-[11px] sm:text-xs text-slate-400 truncate" id="accountEmailDisplay">尚未登入 Google 帳戶</p>
+                            </div>
+                        </div>
+                        <button onclick="switchGoogleAccount()" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-2xl transition shrink-0">
+                            換個帳號
+                        </button>
+                    </div>
+
+                    <!-- Privacy & Push Settings -->
+                    <div class="soft-card rounded-3xl p-5 space-y-3.5">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <span>🛡️</span>
+                            小秘密保護設定
+                        </h2>
+
+                        <div class="flex items-center justify-between py-1">
+                            <div>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800">低調通知模式</p>
+                                <p class="text-[11px] text-slate-400">鎖屏時不顯示好友名字，不怕旁邊的人看到</p>
+                            </div>
+                            <input type="checkbox" id="stealthPushToggle" checked onchange="toggleStealthPush(this.checked)" class="w-4 h-4 accent-violet-500 rounded cursor-pointer">
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2.5 border-t border-slate-100">
+                            <div>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800">密碼鎖定小手帳</p>
+                                <p class="text-[11px] text-slate-400">暫時離開時把秘密鎖起來</p>
+                            </div>
+                            <button onclick="lockApp()" class="px-3.5 py-1.5 bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold rounded-2xl transition">
+                                鎖起來
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Multi-Device List -->
+                <div class="lg:col-span-7 soft-card rounded-3xl p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-800">📱 我的同步裝置</h3>
+                            <p class="text-[11px] text-slate-400">換手機或平板登入，所有回憶和設定都會跟著你</p>
+                        </div>
+                        <span class="text-[10px] font-bold px-2.5 py-1 bg-emerald-100/80 text-emerald-700 rounded-full">雲端同步中 ✨</span>
+                    </div>
+
+                    <div id="deviceListContainer" class="space-y-2.5 pt-1">
+                        <!-- Current Active Device (Auto-detected) -->
+                        <div class="p-3.5 rounded-2xl bg-violet-50/60 border border-violet-100 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-white text-violet-600 flex items-center justify-center shadow-2xs">
+                                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800"><span id="currentDeviceNameLabel">目前瀏覽裝置</span> <span class="text-[10px] text-violet-600 font-bold">(正在用這台)</span></p>
+                                    <p class="text-[10px] text-slate-500" id="currentDeviceSyncInfo">雲端即時連線中</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="bg-white/85 backdrop-blur-lg border-t border-white py-2 sm:py-2.5 fixed bottom-0 inset-x-0 w-full z-30 shadow-lg shadow-slate-200/40">
+            <div class="content-container px-2 sm:px-6 grid grid-cols-5 gap-1 sm:gap-3">
+                <button onclick="switchView('positioning')" id="nav-positioning" class="nav-btn flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 py-1.5 sm:py-2 rounded-2xl text-violet-600 font-bold transition">
+                    <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                    <span class="text-[10px] sm:text-xs">彼此定位</span>
+                </button>
+                <button onclick="switchView('feedback')" id="nav-feedback" class="nav-btn flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 py-1.5 sm:py-2 rounded-2xl text-slate-400 hover:text-slate-600 font-medium transition relative">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span class="text-[10px] sm:text-xs">小提醒</span>
+                </button>
+                <button onclick="switchView('conflict')" id="nav-conflict" class="nav-btn flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 py-1.5 sm:py-2 rounded-2xl text-slate-400 hover:text-slate-600 font-medium transition">
+                    <i data-lucide="message-circle-heart" class="w-5 h-5"></i>
+                    <span class="text-[10px] sm:text-xs">悄悄話</span>
+                </button>
+                <button onclick="switchView('memories')" id="nav-memories" class="nav-btn flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 py-1.5 sm:py-2 rounded-2xl text-slate-400 hover:text-slate-600 font-medium transition">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                    <span class="text-[10px] sm:text-xs">拍立得</span>
+                </button>
+                <button onclick="switchView('devices')" id="nav-devices" class="nav-btn flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 py-1.5 sm:py-2 rounded-2xl text-slate-400 hover:text-slate-600 font-medium transition">
+                    <i data-lucide="user-circle" class="w-5 h-5"></i>
+                    <span class="text-[10px] sm:text-xs">我的設定</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ========================================== -->
+        <!-- MODALS / DRAWERS                           -->
+        <!-- ========================================== -->
+
+        <!-- Modal 1: AI Icebreaker Greeting Modal -->
+        <div id="greetingModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl border border-slate-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-900">選擇 AI 破冰問候範本</h3>
+                    <button onclick="closeModal('greetingModal')" class="p-1 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="space-y-2.5">
+                    <button onclick="sendGreeting('溫和破冰型', '最近過得好嗎？剛好想到你，希望你這陣子一切順利！')" class="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 transition space-y-1">
+                        <span class="text-[11px] font-bold text-indigo-600">🌱 溫和破冰型（適合最近有點疏遠）</span>
+                        <p class="text-xs text-slate-700">「最近過得好嗎？剛好想到你，希望你這陣子一切順利！」</p>
+                    </button>
+                    <button onclick="sendGreeting('輕鬆分享型', '嗨！這段時間有點忙，剛好看到有趣的東西想到你，有空再一起喝杯咖啡吧？')" class="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 transition space-y-1">
+                        <span class="text-[11px] font-bold text-emerald-600">☕ 輕鬆分享型（減輕對方回覆壓力）</span>
+                        <p class="text-xs text-slate-700">「嗨！這段時間有點忙，剛好看到有趣的東西想到你，有空再一起喝杯咖啡吧？」</p>
+                    </button>
+                    <button onclick="sendGreeting('釋出善意型', '最近我們可能都有點忙，但我依然很珍惜我們的朋友關係。不急著回，只是想讓你知道我關心你。')" class="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 transition space-y-1">
+                        <span class="text-[11px] font-bold text-rose-600">🤍 釋出善意型（適合小摩擦後沉澱）</span>
+                        <p class="text-xs text-slate-700">「最近我們可能都有點忙，但我依然很珍惜我們的朋友關係。不急著回，只是想讓你知道我關心你。」</p>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal 3: Add Shared Photo Modal -->
+        <div id="addPhotoModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl border border-slate-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-900">新增雙方共享回憶照片</h3>
+                    <button onclick="closeModal('addPhotoModal')" class="p-1 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">選擇本地照片（或留空使用預設回憶圖）：</label>
+                        <input type="file" id="photoFileInput" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">可見權限設定：</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs font-semibold text-slate-700">
+                                <input type="radio" name="photoVisibility" value="shared" checked class="accent-violet-600">
+                                <span>兩個人一起看</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs font-semibold text-slate-700">
+                                <input type="radio" name="photoVisibility" value="private" class="accent-slate-800">
+                                <span>只有自己看</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">寫下一句回憶註解：</label>
+                        <input type="text" id="photoCaptionInput" placeholder="例如：今天一起喝咖啡聊了好多開心事..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-violet-400">
+                    </div>
+                    <button onclick="confirmAddPhoto()" class="w-full py-2.5 bg-gradient-to-r from-violet-500 to-rose-400 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                        儲存照片回憶 ✨
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal 5: Custom Friend Page Theme & Cartoon Mascot Upload -->
+        <div id="themeModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">✨ 設定「<span id="themeModalFriendName">好朋友</span>」的卡通主題</h3>
+                        <p class="text-[11px] text-slate-400">可選擇或直接上傳卡通人物圖案，讓牠在標題列散步與角落陪伴</p>
+                    </div>
+                    <button onclick="closeModal('themeModal')" class="p-1 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Section A: Cartoon Mascot Selection & Upload -->
+                <div class="p-3.5 rounded-2xl bg-violet-50/70 border border-violet-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-violet-900 flex items-center gap-1.5">
+                            <span>🐾</span> 選擇散步卡通小夥伴（或上傳自己的卡通圖）
+                        </span>
+                        <span id="currentMascotNameBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-violet-600 border border-violet-200">藍星小精靈</span>
+                    </div>
+
+                    <!-- Built-in Cartoon Mascots -->
+                    <div class="grid grid-cols-5 gap-2 text-center">
+                        <button onclick="selectCartoonMascot('stitch')" class="p-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-400 flex flex-col items-center gap-1 transition">
+                            <span class="text-xl">🛸</span>
+                            <span class="text-[10px] font-bold text-slate-700">藍星精靈</span>
+                        </button>
+                        <button onclick="selectCartoonMascot('bunny')" class="p-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-400 flex flex-col items-center gap-1 transition">
+                            <span class="text-xl">🐰</span>
+                            <span class="text-[10px] font-bold text-slate-700">軟萌小兔</span>
+                        </button>
+                        <button onclick="selectCartoonMascot('bear')" class="p-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-400 flex flex-col items-center gap-1 transition">
+                            <span class="text-xl">🧸</span>
+                            <span class="text-[10px] font-bold text-slate-700">奶糖小熊</span>
+                        </button>
+                        <button onclick="selectCartoonMascot('dino')" class="p-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 flex flex-col items-center gap-1 transition">
+                            <span class="text-xl">🦖</span>
+                            <span class="text-[10px] font-bold text-slate-700">呆萌小龍</span>
+                        </button>
+                        <button onclick="selectCartoonMascot('none')" class="p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 flex flex-col items-center gap-1 transition">
+                            <span class="text-xl">🚫</span>
+                            <span class="text-[10px] font-bold text-slate-500">暫時休息</span>
+                        </button>
+                    </div>
+
+                    <!-- Custom Cartoon Character Upload -->
+                    <div class="pt-1 border-t border-violet-200/60 space-y-1.5">
+                        <label class="block text-[11px] font-bold text-violet-800 flex items-center gap-1">
+                            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> 上傳自己的卡通人物圖片（建議透明去背 PNG 或可愛貼紙）：
+                        </label>
+                        <input type="file" id="mascotImageFileInput" accept="image/*" onchange="handleMascotImageUpload(this)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-violet-600 file:text-white hover:file:bg-violet-700 cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Upload Custom Background Image -->
+                <div class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-100 space-y-2">
+                    <label class="block text-xs font-bold text-rose-900 flex items-center gap-1.5">
+                        <i data-lucide="image-up" class="w-4 h-4 text-rose-600"></i> 上傳專屬頁面大背景（合照 / 卡通桌布）
+                    </label>
+                    <input type="file" id="themeBgFileInput" accept="image/*" onchange="handleThemeImageUpload(this)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-500 file:text-white hover:file:bg-rose-600 cursor-pointer">
+                </div>
+
+                <!-- Quick Theme Presets -->
+                <div class="space-y-2">
+                    <span class="block text-xs font-bold text-slate-700">或套用快捷色調主題：</span>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <button onclick="applyThemePreset('default')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-violet-400 flex flex-col items-center gap-1 transition">
+                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-rose-100 to-violet-100 border border-white"></span>
+                            <span class="text-[11px] font-semibold text-slate-700">蜜桃暖杏</span>
+                        </button>
+                        <button onclick="applyThemePreset('stitch')" class="p-2.5 rounded-xl border border-sky-200 bg-sky-50 hover:border-sky-500 flex flex-col items-center gap-1 transition">
+                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-blue-600 to-cyan-400 border border-white shadow-xs"></span>
+                            <span class="text-[11px] font-semibold text-sky-800">史迪仔海洋藍</span>
+                        </button>
+                        <button onclick="applyThemePreset('sakura')" class="p-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:border-rose-400 flex flex-col items-center gap-1 transition">
+                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-rose-400 to-pink-200 border border-white shadow-xs"></span>
+                            <span class="text-[11px] font-semibold text-rose-800">柔霧櫻花粉</span>
+                        </button>
+                        <button onclick="applyThemePreset('forest')" class="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:border-emerald-400 flex flex-col items-center gap-1 transition">
+                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-300 border border-white shadow-xs"></span>
+                            <span class="text-[11px] font-semibold text-emerald-800">森林薄荷綠</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Overlay Opacity Slider for Readability -->
+                <div class="space-y-1.5 pt-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-700">背景柔化遮罩濃度（確保文字清晰）：</span>
+                        <span id="themeOverlayValue" class="font-bold text-violet-600">35%</span>
+                    </div>
+                    <input type="range" id="themeOverlaySlider" min="0" max="80" value="35" oninput="updateThemeOverlay(this.value)" class="w-full accent-violet-600 cursor-pointer">
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button onclick="applyThemePreset('default')" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-2xl transition">
+                        恢復預設主題
+                    </button>
+                    <button onclick="closeModal('themeModal')" class="flex-1 py-2.5 bg-gradient-to-r from-violet-500 to-rose-400 text-white text-xs font-bold rounded-2xl shadow-sm transition">
+                        完成設定 ✨
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signInWithRedirect,
+            getRedirectResult,
+            signInWithCustomToken,
+            signInAnonymously,
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            updateDoc,
+            collection,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // Firebase Configuration & Initialization
+        // ==========================================
+        const userFirebaseConfig = {
+            apiKey: "AIzaSyAQgqfhZQP0EdYlZzs2dHfY79C2VAPF1kc",
+            authDomain: "claw-machine-93454.firebaseapp.com",
+            projectId: "claw-machine-93454",
+            storageBucket: "claw-machine-93454.firebasestorage.app",
+            messagingSenderId: "509601086341",
+            appId: "1:509601086341:web:56bd24342addc8697d22ec",
+            measurementId: "G-515T5VL3TM"
+        };
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : userFirebaseConfig;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'echoes-app-prod';
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
+        googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+        // ==========================================
+        // Application Data & State
+        // ==========================================
+        let firebaseUser = null;
+        let currentUser = {
+            uid: '',
+            email: '',
+            fullName: '',
+            nickname: '',
+            inviteCode: ''
+        };
+        let verifiedGoogleAccounts = [];
+        let currentFriendKey = '';
+        let stealthPushEnabled = true;
+        let honestModeEnabled = false;
+        let trendRangeDays = 7;
+        let currentPhotoFilter = 'shared';
+        let currentPin = '';
+        let unsubUserProfile = null;
+        let unsubPairs = null;
+
+        const friendsDatabase = {};
+
+        function generateInviteCode(seed) {
+            let hash = 0;
+            for (let i = 0; i < seed.length; i++) {
+                hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+                hash |= 0;
+            }
+            const num = Math.abs(hash % 9000) + 1000;
+            return `ECHO-${num}`;
+        }
+
+        function detectCurrentDeviceLabel() {
+            const ua = navigator.userAgent || '';
+            let deviceName = '桌面瀏覽器';
+            if (/iPad/i.test(ua)) deviceName = 'iPad 平板';
+            else if (/iPhone/i.test(ua)) deviceName = 'iPhone 手機';
+            else if (/Android/i.test(ua)) deviceName = 'Android 手機 / 平板';
+            else if (/Macintosh/i.test(ua)) deviceName = 'Mac 電腦';
+            else if (/Windows/i.test(ua)) deviceName = 'Windows 電腦';
+
+            const labelEl = document.getElementById('currentDeviceNameLabel');
+            if (labelEl) labelEl.innerText = deviceName;
+        }
+
+        // ==========================================
+        // Firebase Auth & Real-Time Firestore Sync
+        // ==========================================
+        async function initAuthListener() {
+            try {
+                const redirectRes = await getRedirectResult(auth);
+                if (redirectRes && redirectRes.user) {
+                    completeRealGoogleLogin(redirectRes.user.email, redirectRes.user.displayName || '');
+                }
+            } catch (redirectErr) {
+                console.warn('Redirect result notice:', redirectErr.code);
+            }
+
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                try {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } catch (e) {
+                    console.error('Custom token auth error:', e);
+                }
+            }
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    firebaseUser = user;
+                    const email = user.email || `${user.uid.slice(0, 6)}@google.user`;
+                    currentUser.uid = user.uid;
+                    currentUser.email = email;
+                    currentUser.inviteCode = generateInviteCode(user.uid);
+
+                    if (!verifiedGoogleAccounts.find(a => a.email === email)) {
+                        verifiedGoogleAccounts.push({
+                            email: email,
+                            nickname: user.displayName || '',
+                            fullName: user.displayName || ''
+                        });
+                    }
+
+                    await loadUserProfileFromCloud(user);
+                    subscribeToCloudFriendPairs();
+                } else {
+                    firebaseUser = null;
+                    if (unsubUserProfile) unsubUserProfile();
+                    if (unsubPairs) unsubPairs();
+                }
+            });
+        }
+
+        async function loadUserProfileFromCloud(user) {
+            if (!user) return;
+            try {
+                const profileRef = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'main');
+                const snap = await getDoc(profileRef);
+                if (snap.exists()) {
+                    const data = snap.data();
+                    currentUser.nickname = data.nickname || '';
+                    currentUser.fullName = data.fullName || '';
+                    currentUser.inviteCode = data.inviteCode || generateInviteCode(user.uid);
+
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'inviteCodes', currentUser.inviteCode), {
+                        uid: user.uid,
+                        email: currentUser.email,
+                        nickname: currentUser.nickname,
+                        fullName: currentUser.fullName,
+                        inviteCode: currentUser.inviteCode
+                    }, { merge: true });
+
+                    updateProfileUIBadges();
+                    document.getElementById('screen-login').classList.add('hidden');
+                    document.getElementById('screen-profile-setup').classList.add('hidden');
+                    document.getElementById('screen-add-friend').classList.remove('hidden');
+                } else {
+                    proceedAfterGoogleAuth();
+                }
+            } catch (err) {
+                console.error('Error loading profile from Firestore:', err);
+                proceedAfterGoogleAuth();
+            }
+        }
+
+        function updateProfileUIBadges() {
+            const nickname = currentUser.nickname || '用戶';
+            const fullName = currentUser.fullName || '';
+            document.getElementById('welcomeUserLabel').innerText = `你好，${nickname}`;
+            document.getElementById('addFriendEmailDisplay').innerText = currentUser.email;
+            document.getElementById('myInviteCodeDisplay').innerText = currentUser.inviteCode;
+            document.getElementById('headerAccountSub').innerText = `${nickname} · ${currentUser.email}`;
+            document.getElementById('accountProfileDisplay').innerText = `${nickname}（${fullName}）`;
+            document.getElementById('accountEmailDisplay').innerText = currentUser.email;
+            document.getElementById('accountAvatarInitial').innerText = nickname.charAt(0).toUpperCase();
+        }
+
+        function subscribeToCloudFriendPairs() {
+            if (!firebaseUser) return;
+            if (unsubPairs) unsubPairs();
+
+            const pairsCol = collection(db, 'artifacts', appId, 'public', 'data', 'friendPairs');
+            unsubPairs = onSnapshot(pairsCol, (snapshot) => {
+                const noticeEl = document.getElementById('firestoreRulesNotice');
+                if (noticeEl) noticeEl.classList.add('hidden');
+
+                const cloudListEl = document.getElementById('cloudPairedFriendsList');
+                const selector = document.getElementById('friendSelector');
+                let cloudButtonsHtml = '';
+
+                snapshot.forEach((docSnap) => {
+                    const pair = docSnap.data();
+                    if (!pair || !Array.isArray(pair.memberUids) || !pair.memberUids.includes(firebaseUser.uid)) {
+                        return;
+                    }
+
+                    const pairKey = `pair_${docSnap.id}`;
+                    const otherUid = pair.memberUids.find(id => id !== firebaseUser.uid) || firebaseUser.uid;
+                    const otherInfo = (pair.profiles && pair.profiles[otherUid]) || { nickname: '好朋友', fullName: '' };
+                    const displayName = otherInfo.nickname || otherInfo.email || '好朋友';
+
+                    const positions = pair.positions || {};
+                    const unlockedMap = pair.unlocked || {};
+                    const themesMap = pair.themes || {};
+                    const myTheme = themesMap[firebaseUser.uid] || {
+                        bgImage: '',
+                        bgColor: '#fff8f6',
+                        overlayOpacity: 35,
+                        label: '蜜桃暖杏',
+                        mascotType: 'stitch',
+                        mascotCustomUrl: '',
+                        mascotLabel: '藍星精靈'
+                    };
+
+                    const rawPhotos = Array.isArray(pair.photos) ? pair.photos : [];
+                    const visiblePhotos = rawPhotos.filter(p => p.visibility === 'shared' || p.ownerUid === firebaseUser.uid);
+
+                    friendsDatabase[pairKey] = {
+                        isCloudPair: true,
+                        pairDocId: docSnap.id,
+                        name: otherInfo.fullName ? `${displayName}（${otherInfo.fullName}）` : displayName,
+                        shortName: displayName,
+                        honestConsentMutual: true,
+                        scores7d: pair.scores7d || [
+                            { date: 'Day1', score: 75 },
+                            { date: 'Day2', score: 78 },
+                            { date: 'Day3', score: 80 },
+                            { date: 'Day4', score: 82 },
+                            { date: 'Day5', score: 85 }
+                        ],
+                        scores30d: pair.scores30d || [
+                            { date: 'W1', score: 74 },
+                            { date: 'W2', score: 78 },
+                            { date: 'W3', score: 82 },
+                            { date: 'W4', score: 85 }
+                        ],
+                        myCustomPosition: positions[firebaseUser.uid] || '很珍惜我們這段真誠的好朋友關係',
+                        friendCustomPosition: positions[otherUid] || '對方尚未填寫關係定位',
+                        myUnlocked: Boolean(unlockedMap[firebaseUser.uid]),
+                        friendUnlocked: Boolean(unlockedMap[otherUid]),
+                        messages: Array.isArray(pair.messages) ? pair.messages : [],
+                        feedbacks: Array.isArray(pair.feedbacks) ? pair.feedbacks : [],
+                        photos: visiblePhotos,
+                        theme: myTheme
+                    };
+
+                    if (selector && !selector.querySelector(`option[value="${pairKey}"]`)) {
+                        const placeholderOpt = selector.querySelector('option[value=""]');
+                        if (placeholderOpt) placeholderOpt.remove();
+                        const opt = document.createElement('option');
+                        opt.value = pairKey;
+                        opt.textContent = `${displayName}（已連上線）`;
+                        selector.appendChild(opt);
+                    }
+
+                    cloudButtonsHtml += `
+                        <button onclick="enterMainAppWithFriend('${pairKey}')" class="w-full p-3.5 rounded-2xl bg-violet-50/70 hover:bg-violet-100/80 border border-violet-200/80 flex items-center justify-between transition">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-violet-500 to-rose-400 text-white text-xs font-bold flex items-center justify-center">${displayName.charAt(0)}</span>
+                                <div class="text-left">
+                                    <span class="text-xs font-bold text-slate-800 block">${displayName}</span>
+                                    <span class="text-[10px] text-emerald-600 font-semibold">● 雲端已連上線 · 點擊進入空間</span>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-violet-500"></i>
+                        </button>
+                    `;
+                });
+
+                if (cloudListEl) {
+                    cloudListEl.innerHTML = cloudButtonsHtml || `<p class="text-[11px] text-slate-400 bg-white/70 p-3.5 rounded-2xl border border-slate-200/60 text-center">還沒連上任何好朋友呢，快在上面輸入對方的暗號吧 🎈</p>`;
+                }
+
+                const keys = Object.keys(friendsDatabase);
+                if (!currentFriendKey && keys.length > 0) {
+                    currentFriendKey = keys[0];
+                    if (selector) selector.value = currentFriendKey;
+                }
+                if (currentFriendKey && friendsDatabase[currentFriendKey]) {
+                    renderAll();
+                }
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }, (err) => {
+                console.warn('Firestore pairs listener notice:', err.code);
+                const noticeEl = document.getElementById('firestoreRulesNotice');
+                if (noticeEl && err.code === 'permission-denied') {
+                    noticeEl.classList.remove('hidden');
+                }
+            });
+        }
+
+        // ==========================================
+        // Onboarding Flow: Google Auth -> Profile -> Add Friend
+        // ==========================================
+        function renderSavedGoogleAccounts() {
+            const listEl = document.getElementById('savedGoogleAccountsList');
+            if (!listEl) return;
+            listEl.innerHTML = verifiedGoogleAccounts.map(acc => `
+                <button onclick="selectVerifiedAccount('${acc.email}')" class="w-full p-2.5 rounded-xl bg-white hover:bg-indigo-50/70 border border-slate-200 hover:border-indigo-300 flex items-center justify-between transition text-left">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">${acc.email.charAt(0).toUpperCase()}</span>
+                        <div class="min-w-0">
+                            <span class="text-xs font-bold text-slate-900 block truncate">${acc.email}</span>
+                            <span class="text-[10px] text-slate-400">${acc.nickname ? `稱呼：${acc.nickname}` : '點擊繼續'}</span>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </button>
+            `).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function startGoogleSignIn() {
+            if (verifiedGoogleAccounts.length > 0) {
+                renderSavedGoogleAccounts();
+                document.getElementById('googleChooserBox').classList.remove('hidden');
+            } else {
+                triggerRealGoogleOAuth();
+            }
+        }
+
+        async function triggerRealGoogleOAuth() {
+            const statusEl = document.getElementById('googleAuthStatus');
+            const domainBox = document.getElementById('domainHelperBox');
+            const hostTextEl = document.getElementById('currentHostnameText');
+            statusEl.innerText = '正在連接 Google 官方帳戶驗證視窗...';
+            statusEl.classList.remove('hidden');
+            if (domainBox) domainBox.classList.add('hidden');
+
+            try {
+                const result = await signInWithPopup(auth, googleProvider);
+                const user = result.user;
+                statusEl.classList.add('hidden');
+                completeRealGoogleLogin(user.email, user.displayName || '');
+            } catch (error) {
+                console.warn('Google OAuth popup error:', error.code);
+                if (error.code === 'auth/popup-blocked' || error.code === 'auth/operation-not-supported-in-this-environment') {
+                    statusEl.innerText = '正在透過頁面跳轉連接 Google 帳戶選擇...';
+                    try {
+                        await signInWithRedirect(auth, googleProvider);
+                        return;
+                    } catch (redirectError) {
+                        console.error('Redirect sign-in failed:', redirectError);
+                    }
+                }
+                if (error.code === 'auth/unauthorized-domain' && domainBox && hostTextEl) {
+                    hostTextEl.innerText = window.location.hostname || '(未知網域)';
+                    domainBox.classList.remove('hidden');
+                }
+                statusEl.innerText = `無法完成驗證（錯誤代碼：${error.code || 'unknown'}）。`;
+            }
+        }
+
+        function copyCurrentHostname() {
+            const host = window.location.hostname || '';
+            if (!host) return;
+            const temp = document.createElement('textarea');
+            temp.value = host;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            triggerPushNotification('已複製目前網域', `已複製「${host}」，請貼到 Firebase 已獲授權的網域清單。`);
+        }
+
+        function completeRealGoogleLogin(email, displayName) {
+            currentUser.email = email;
+            const existing = verifiedGoogleAccounts.find(a => a.email === email);
+            if (!existing) {
+                verifiedGoogleAccounts.push({
+                    email: email,
+                    nickname: displayName || '',
+                    fullName: displayName || ''
+                });
+            } else {
+                currentUser.nickname = existing.nickname || displayName || '';
+                currentUser.fullName = existing.fullName || displayName || '';
+            }
+            proceedAfterGoogleAuth();
+        }
+
+        function selectVerifiedAccount(email) {
+            const acc = verifiedGoogleAccounts.find(a => a.email === email);
+            currentUser.email = email;
+            currentUser.nickname = acc ? acc.nickname : '';
+            currentUser.fullName = acc ? acc.fullName : '';
+            proceedAfterGoogleAuth();
+        }
+
+        function proceedAfterGoogleAuth() {
+            document.getElementById('googleChooserBox').classList.add('hidden');
+            document.getElementById('screen-login').classList.add('hidden');
+            document.getElementById('setupEmailBadge').innerText = currentUser.email;
+            document.getElementById('inputUserNickname').value = currentUser.nickname;
+            document.getElementById('inputUserFullName').value = currentUser.fullName;
+            document.getElementById('profileSetupError').classList.add('hidden');
+            document.getElementById('screen-profile-setup').classList.remove('hidden');
+        }
+
+        function reselectGoogleAccount() {
+            document.getElementById('screen-profile-setup').classList.add('hidden');
+            document.getElementById('screen-add-friend').classList.add('hidden');
+            document.getElementById('screen-login').classList.remove('hidden');
+            if (verifiedGoogleAccounts.length > 0) {
+                renderSavedGoogleAccounts();
+                document.getElementById('googleChooserBox').classList.remove('hidden');
+            }
+        }
+
+        async function saveUserProfileAndNext() {
+            const nickname = document.getElementById('inputUserNickname').value.trim();
+            const fullName = document.getElementById('inputUserFullName').value.trim();
+            const errEl = document.getElementById('profileSetupError');
+
+            if (!nickname || !fullName) {
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            currentUser.nickname = nickname;
+            currentUser.fullName = fullName;
+            if (!currentUser.inviteCode && firebaseUser) {
+                currentUser.inviteCode = generateInviteCode(firebaseUser.uid);
+            }
+
+            const savedAcc = verifiedGoogleAccounts.find(a => a.email === currentUser.email);
+            if (savedAcc) {
+                savedAcc.nickname = nickname;
+                savedAcc.fullName = fullName;
+            }
+
+            if (firebaseUser) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', firebaseUser.uid, 'profile', 'main'), {
+                        uid: firebaseUser.uid,
+                        email: currentUser.email,
+                        nickname: nickname,
+                        fullName: fullName,
+                        inviteCode: currentUser.inviteCode,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'inviteCodes', currentUser.inviteCode), {
+                        uid: firebaseUser.uid,
+                        email: currentUser.email,
+                        nickname: nickname,
+                        fullName: fullName,
+                        inviteCode: currentUser.inviteCode
+                    }, { merge: true });
+                } catch (e) {
+                    console.error('Error saving user profile to Firestore:', e);
+                }
+            }
+
+            updateProfileUIBadges();
+            document.getElementById('screen-profile-setup').classList.add('hidden');
+            document.getElementById('screen-add-friend').classList.remove('hidden');
+        }
+
+        function copyMyInviteCode() {
+            const code = document.getElementById('myInviteCodeDisplay').innerText;
+            const temp = document.createElement('textarea');
+            temp.value = code;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            triggerPushNotification('已複製好友暗號 ✨', `暗號「${code}」已複製到剪貼簿，快傳給好朋友吧！`);
+        }
+
+        async function pairNewFriendByCode() {
+            const input = document.getElementById('friendInviteInput');
+            const rawVal = input.value.trim().toUpperCase();
+            if (!rawVal) {
+                triggerPushNotification('請輸入對方的暗號', '請輸入對方的專屬好友暗號（例如：ECHO-2026）。');
+                return;
+            }
+
+            if (rawVal === currentUser.inviteCode) {
+                triggerPushNotification('不能輸入自己的暗號喔', '請輸入好朋友提供給你的專屬暗號！');
+                return;
+            }
+
+            if (!firebaseUser) {
+                triggerPushNotification('尚未完成登入', '請先登入 Google 帳戶再進行好朋友配對。');
+                return;
+            }
+
+            try {
+                const inviteRef = doc(db, 'artifacts', appId, 'public', 'data', 'inviteCodes', rawVal);
+                const inviteSnap = await getDoc(inviteRef);
+                if (!inviteSnap.exists()) {
+                    triggerPushNotification('找不到此好友暗號', `找不到暗號「${rawVal}」，請確認對方已完成個人資料設定。`);
+                    return;
+                }
+
+                const targetProfile = inviteSnap.data();
+                const sortedUids = [firebaseUser.uid, targetProfile.uid].sort();
+                const pairDocId = `${sortedUids[0]}_${sortedUids[1]}`;
+                const pairRef = doc(db, 'artifacts', appId, 'public', 'data', 'friendPairs', pairDocId);
+
+                await setDoc(pairRef, {
+                    memberUids: sortedUids,
+                    profiles: {
+                        [firebaseUser.uid]: {
+                            uid: firebaseUser.uid,
+                            email: currentUser.email,
+                            nickname: currentUser.nickname,
+                            fullName: currentUser.fullName
+                        },
+                        [targetProfile.uid]: {
+                            uid: targetProfile.uid,
+                            email: targetProfile.email || '',
+                            nickname: targetProfile.nickname || '好朋友',
+                            fullName: targetProfile.fullName || ''
+                        }
+                    },
+                    updatedAt: Date.now()
+                }, { merge: true });
+
+                input.value = '';
+                triggerPushNotification('好朋友連上線啦 🎉', `你已成功與「${targetProfile.nickname}」建立專屬雲端空間！`);
+            } catch (err) {
+                console.error('Pair error:', err);
+                triggerPushNotification('配對連線失敗', '請檢查 Firestore 資料庫權限規則是否已發布。');
+            }
+        }
+
+        function enterMainAppWithFriend(friendKey) {
+            currentFriendKey = friendKey;
+            const selector = document.getElementById('friendSelector');
+            if (selector) selector.value = friendKey;
+            document.getElementById('screen-add-friend').classList.add('hidden');
+            renderAll();
+        }
+
+        function openAddFriendScreen() {
+            document.getElementById('screen-add-friend').classList.remove('hidden');
+        }
+
+        async function switchGoogleAccount() {
+            try {
+                await signOut(auth);
+            } catch (e) {
+                console.warn('Sign out notice:', e);
+            }
+            reselectGoogleAccount();
+        }
+
+        function selectFriend(friendKey) {
+            if (!friendsDatabase[friendKey]) return;
+            currentFriendKey = friendKey;
+            renderAll();
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-violet-600', 'font-bold');
+                btn.classList.add('text-slate-400', 'font-medium');
+            });
+            const activeNav = document.getElementById(`nav-${viewName}`);
+            if (activeNav) {
+                activeNav.classList.remove('text-slate-400', 'font-medium');
+                activeNav.classList.add('text-violet-600', 'font-bold');
+            }
+        }
+
+        function renderAll() {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) {
+                renderCartoonMascots(null);
+                return;
+            }
+            document.getElementById('scoreCardFriendName').innerText = f.shortName;
+            document.getElementById('friendShortName').innerText = f.shortName;
+            document.getElementById('feedbackFriendName').innerText = f.shortName;
+
+            applyFriendThemeToUI();
+            renderAffectionAndTrend();
+            renderPositioning();
+            renderFeedbackCards();
+            renderUnlockState();
+            renderSharedPhotos();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // ==========================================
+        // Custom Friend Page Theme & Cartoon Mascot
+        // ==========================================
+        const BUILTIN_MASCOTS = {
+            stitch: {
+                label: '藍星精靈',
+                svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="14" cy="24" rx="9" ry="16" transform="rotate(-25 14 24)" fill="#3b82f6"/><ellipse cx="50" cy="24" rx="9" ry="16" transform="rotate(25 50 24)" fill="#3b82f6"/><circle cx="32" cy="36" r="20" fill="#60a5fa"/><ellipse cx="32" cy="40" rx="13" ry="10" fill="#bae6fd"/><circle cx="25" cy="33" r="4" fill="#1e293b"/><circle cx="39" cy="33" r="4" fill="#1e293b"/><circle cx="26" cy="32" r="1.5" fill="#fff"/><circle cx="40" cy="32" r="1.5" fill="#fff"/><ellipse cx="32" cy="38" rx="4" ry="2.5" fill="#1d4ed8"/><path d="M26 44 Q32 49 38 44" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
+            },
+            bunny: {
+                label: '軟萌小兔',
+                svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="23" cy="18" rx="6" ry="15" fill="#fff" stroke="#f9a8d4" stroke-width="2"/><ellipse cx="41" cy="18" rx="6" ry="15" fill="#fff" stroke="#f9a8d4" stroke-width="2"/><ellipse cx="23" cy="18" rx="3" ry="10" fill="#fbcfe8"/><ellipse cx="41" cy="18" rx="3" ry="10" fill="#fbcfe8"/><circle cx="32" cy="40" r="18" fill="#fff" stroke="#f9a8d4" stroke-width="2"/><circle cx="25" cy="37" r="2.8" fill="#334155"/><circle cx="39" cy="37" r="2.8" fill="#334155"/><circle cx="20" cy="42" r="3.5" fill="#f472b6" opacity="0.45"/><circle cx="44" cy="42" r="3.5" fill="#f472b6" opacity="0.45"/><path d="M29 43 Q32 46 35 43" stroke="#ec4899" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
+            },
+            bear: {
+                label: '奶糖小熊',
+                svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="17" cy="22" r="8" fill="#d97706"/><circle cx="47" cy="22" r="8" fill="#d97706"/><circle cx="32" cy="38" r="19" fill="#f59e0b"/><ellipse cx="32" cy="43" rx="9" ry="7" fill="#fef3c7"/><circle cx="25" cy="34" r="2.8" fill="#292524"/><circle cx="39" cy="34" r="2.8" fill="#292524"/><circle cx="32" cy="40" r="3" fill="#451a03"/><path d="M28 45 Q32 48 36 45" stroke="#451a03" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
+            },
+            dino: {
+                label: '呆萌小龍',
+                svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M24 16 L28 10 L32 16 L36 10 L40 16" fill="#34d399"/><circle cx="32" cy="38" r="19" fill="#6ee7b7"/><ellipse cx="32" cy="44" rx="11" ry="8" fill="#d1fae5"/><circle cx="25" cy="34" r="3" fill="#064e3b"/><circle cx="39" cy="34" r="3" fill="#064e3b"/><circle cx="20" cy="40" r="3" fill="#fb7185" opacity="0.5"/><circle cx="44" cy="40" r="3" fill="#fb7185" opacity="0.5"/><path d="M27 43 Q32 47 37 43" stroke="#065f46" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
+            }
+        };
+
+        function getMascotHtml(theme) {
+            if (!theme) return BUILTIN_MASCOTS.stitch.svg;
+            if (theme.mascotType === 'none') return '';
+            if (theme.mascotType === 'custom' && theme.mascotCustomUrl) {
+                return `<img src="${theme.mascotCustomUrl}" alt="卡通夥伴" class="w-full h-full object-contain rounded-xl">`;
+            }
+            const preset = BUILTIN_MASCOTS[theme.mascotType || 'stitch'] || BUILTIN_MASCOTS.stitch;
+            return preset.svg;
+        }
+
+        function renderCartoonMascots(theme) {
+            const walker = document.getElementById('headerMascotWalker');
+            const headerSprite = document.getElementById('headerMascotSprite');
+            const corner1 = document.getElementById('cornerMascotCard1');
+            const corner2 = document.getElementById('cornerMascotCard2');
+
+            const html = getMascotHtml(theme);
+            if (!html) {
+                if (walker) walker.classList.add('hidden');
+                if (corner1) corner1.innerHTML = '';
+                if (corner2) corner2.innerHTML = '';
+                return;
+            }
+            if (walker) walker.classList.remove('hidden');
+            if (headerSprite) headerSprite.innerHTML = html;
+            if (corner1) corner1.innerHTML = html;
+            if (corner2) corner2.innerHTML = html;
+        }
+
+        function interactWithMascot() {
+            const sprite = document.getElementById('headerMascotSprite');
+            const bubble = document.getElementById('mascotSpeechBubble');
+            const phrases = ['今天也要開心喔 ✨', '好朋友在想你啦 💛', '摸摸頭～🐾', '一起存下美好回憶 📸', '有我陪著你們呢 🫧'];
+            if (sprite) {
+                sprite.classList.remove('mascot-jumping');
+                void sprite.offsetWidth;
+                sprite.classList.add('mascot-jumping');
+            }
+            if (bubble) {
+                bubble.innerText = phrases[Math.floor(Math.random() * phrases.length)];
+                bubble.classList.remove('hidden');
+                setTimeout(() => bubble.classList.add('hidden'), 2400);
+            }
+        }
+
+        async function selectCartoonMascot(mascotKey) {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) {
+                triggerPushNotification('請先連上好朋友', '連上好朋友後就能為你們的專屬頁面設定卡通小夥伴囉 ✨');
+                return;
+            }
+            f.theme.mascotType = mascotKey;
+            f.theme.mascotCustomUrl = '';
+            f.theme.mascotLabel = mascotKey === 'none' ? '暫時休息' : (BUILTIN_MASCOTS[mascotKey]?.label || '藍星精靈');
+            const badge = document.getElementById('currentMascotNameBadge');
+            if (badge) badge.innerText = f.theme.mascotLabel;
+            applyFriendThemeToUI();
+            await persistThemeToCloud(f);
+            triggerPushNotification('卡通小夥伴已更換', `已將「${f.theme.mascotLabel}」設為此頁面的陪伴小夥伴 ✨`);
+        }
+
+        function handleMascotImageUpload(input) {
+            if (!input.files || !input.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = async function (e) {
+                const img = new Image();
+                img.onload = async function () {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 220;
+                    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const optimizedDataUrl = canvas.toDataURL('image/png', 0.9);
+
+                    const f = friendsDatabase[currentFriendKey];
+                    if (!f) return;
+                    f.theme.mascotType = 'custom';
+                    f.theme.mascotCustomUrl = optimizedDataUrl;
+                    f.theme.mascotLabel = '自訂卡通人物';
+                    const badge = document.getElementById('currentMascotNameBadge');
+                    if (badge) badge.innerText = '自訂卡通人物 ✨';
+                    applyFriendThemeToUI();
+                    await persistThemeToCloud(f);
+                    triggerPushNotification('自訂卡通人物已上線！', '你上傳的卡通人物現在正在標題列散步與角落陪伴你們啦 🐾');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+
+        function openThemeModal() {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) {
+                triggerPushNotification('請先連上好朋友', '連上好朋友後就能自訂卡通人物與專屬頁面背景囉 ✨');
+                return;
+            }
+            document.getElementById('themeModalFriendName').innerText = f.shortName;
+            document.getElementById('themeBgFileInput').value = '';
+            const mascotInput = document.getElementById('mascotImageFileInput');
+            if (mascotInput) mascotInput.value = '';
+            const badge = document.getElementById('currentMascotNameBadge');
+            if (badge) badge.innerText = f.theme.mascotLabel || '藍星精靈';
+            document.getElementById('themeOverlaySlider').value = f.theme.overlayOpacity;
+            document.getElementById('themeOverlayValue').innerText = `${f.theme.overlayOpacity}%`;
+            document.getElementById('themeModal').classList.remove('hidden');
+        }
+
+        async function persistThemeToCloud(f) {
+            if (!firebaseUser || !f.isCloudPair || !f.pairDocId) return;
+            try {
+                const pairRef = doc(db, 'artifacts', appId, 'public', 'data', 'friendPairs', f.pairDocId);
+                await updateDoc(pairRef, {
+                    [`themes.${firebaseUser.uid}`]: f.theme
+                });
+            } catch (e) {
+                console.error('Save theme to Firestore error:', e);
+            }
+        }
+
+        function handleThemeImageUpload(input) {
+            if (!input.files || !input.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = async function (e) {
+                const f = friendsDatabase[currentFriendKey];
+                if (!f) return;
+                f.theme.bgImage = e.target.result;
+                f.theme.label = '自訂上傳圖片';
+                applyFriendThemeToUI();
+                await persistThemeToCloud(f);
+                triggerPushNotification(
+                    '專屬背景已套用',
+                    `已將你上傳的圖片設為「${f.shortName}」頁面的專屬背景。`
+                );
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+
+        async function applyThemePreset(presetKey) {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            if (presetKey === 'default') {
+                f.theme.bgImage = '';
+                f.theme.bgColor = '#fff8f6';
+                f.theme.label = '蜜桃暖杏';
+            } else if (presetKey === 'stitch') {
+                const stitchSvg = encodeURIComponent(`
+                    <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+                        <defs>
+                            <linearGradient id="ocean" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#bae6fd"/>
+                                <stop offset="50%" stop-color="#7dd3fc"/>
+                                <stop offset="100%" stop-color="#38bdf8"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="400" height="400" fill="url(#ocean)"/>
+                        <circle cx="80" cy="90" r="45" fill="#0284c7" opacity="0.15"/>
+                        <circle cx="320" cy="290" r="65" fill="#0369a1" opacity="0.14"/>
+                        <path d="M0 320 Q100 280 200 320 T400 320 L400 400 L0 400 Z" fill="#0ea5e9" opacity="0.22"/>
+                    </svg>
+                `);
+                f.theme.bgImage = `url("data:image/svg+xml,${stitchSvg}")`;
+                f.theme.bgColor = '#e0f2fe';
+                f.theme.label = '史迪仔海洋藍';
+            } else if (presetKey === 'sakura') {
+                f.theme.bgImage = '';
+                f.theme.bgColor = '#ffe4e6';
+                f.theme.label = '柔霧櫻花粉';
+            } else if (presetKey === 'forest') {
+                f.theme.bgImage = '';
+                f.theme.bgColor = '#d1fae5';
+                f.theme.label = '森林薄荷綠';
+            }
+            applyFriendThemeToUI();
+            await persistThemeToCloud(f);
+            triggerPushNotification('頁面主題已切換', `已為「${f.shortName}」套用「${f.theme.label}」主題。`);
+        }
+
+        async function updateThemeOverlay(val) {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            f.theme.overlayOpacity = parseInt(val, 10);
+            document.getElementById('themeOverlayValue').innerText = `${val}%`;
+            applyFriendThemeToUI();
+            await persistThemeToCloud(f);
+        }
+
+        function applyFriendThemeToUI() {
+            const f = friendsDatabase[currentFriendKey];
+            const shell = document.getElementById('appShell');
+            const overlay = document.getElementById('appBgOverlay');
+
+            if (!f) {
+                renderCartoonMascots(null);
+                return;
+            }
+
+            renderCartoonMascots(f.theme);
+
+            if (f.theme.bgImage) {
+                const bgVal = f.theme.bgImage.startsWith('url(') ? f.theme.bgImage : `url("${f.theme.bgImage}")`;
+                shell.style.backgroundImage = bgVal;
+                shell.style.backgroundColor = f.theme.bgColor || '#fff8f6';
+                overlay.style.backgroundColor = `rgba(255, 255, 255, ${f.theme.overlayOpacity / 100})`;
+            } else {
+                shell.style.backgroundImage = 'none';
+                shell.style.backgroundColor = f.theme.bgColor || '#fff8f6';
+                overlay.style.backgroundColor = 'rgba(255, 255, 255, 0)';
+            }
+        }
+
+        // ==========================================
+        // Tab 1 Logic: Affection Score, Trend & Custom Positioning
+        // ==========================================
+        function toggleHonestMode() {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            if (!honestModeEnabled && !f.honestConsentMutual) {
+                triggerPushNotification('尚未解鎖坦誠模式', '需雙方皆在各自設定中同意開啟才能檢視單日精準分數。');
+                return;
+            }
+            honestModeEnabled = !honestModeEnabled;
+            const badge = document.getElementById('headerModeBadge');
+            const btnLabel = document.getElementById('honestModeBtnLabel');
+            const desc = document.getElementById('modeDescriptionText');
+
+            if (honestModeEnabled) {
+                badge.innerText = '完全坦誠模式';
+                badge.className = 'text-[10px] sm:text-xs font-semibold px-2.5 py-0.5 bg-rose-100 text-rose-600 rounded-full shrink-0';
+                btnLabel.innerText = '切回保護模式';
+                desc.innerText = '雙方已同意開啟坦誠模式：直接顯示對方今日真實評分';
+            } else {
+                badge.innerText = '溫柔保護中';
+                badge.className = 'text-[10px] sm:text-xs font-semibold px-2.5 py-0.5 bg-violet-100/80 text-violet-700 rounded-full shrink-0';
+                btnLabel.innerText = '看真實分數';
+                desc.innerText = '溫柔保護中：先看大概區間，不被單日小情緒影響～';
+            }
+            renderAffectionAndTrend();
+        }
+
+        function setTrendRange(days) {
+            trendRangeDays = days;
+            const btn7 = document.getElementById('trend-btn-7');
+            const btn30 = document.getElementById('trend-btn-30');
+            if (days === 7) {
+                btn7.className = 'px-2.5 py-0.5 rounded-lg bg-white text-violet-600 shadow-2xs';
+                btn30.className = 'px-2.5 py-0.5 rounded-lg text-slate-500 hover:text-slate-800';
+            } else {
+                btn30.className = 'px-2.5 py-0.5 rounded-lg bg-white text-violet-600 shadow-2xs';
+                btn7.className = 'px-2.5 py-0.5 rounded-lg text-slate-500 hover:text-slate-800';
+            }
+            renderAffectionAndTrend();
+        }
+
+        function getScoreBandLabel(score) {
+            const lower = Math.floor(score / 10) * 10;
+            const upper = Math.min(100, lower + 10);
+            if (score >= 80) return { range: `${lower}～${upper} 分 高度契合區間`, badge: '互動熱絡融洽 🌸', badgeClass: 'bg-emerald-100 text-emerald-700' };
+            if (score >= 65) return { range: `${lower}～${upper} 分 舒適區間`, badge: '相處得很舒服 🌿', badgeClass: 'bg-indigo-100 text-indigo-700' };
+            return { range: `${lower}～${upper} 分 需留意互動區間`, badge: '近期略有疏遠 🍂', badgeClass: 'bg-amber-100 text-amber-700' };
+        }
+
+        function renderAffectionAndTrend() {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            const data = trendRangeDays === 7 ? f.scores7d : f.scores30d;
+            const latestScore = data[data.length - 1].score;
+            const bandInfo = getScoreBandLabel(latestScore);
+
+            const badgeEl = document.getElementById('affectionStatusBadge');
+            badgeEl.innerText = bandInfo.badge;
+            badgeEl.className = `inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full mb-1.5 ${bandInfo.badgeClass}`;
+
+            if (honestModeEnabled) {
+                document.getElementById('affectionDisplayMain').innerText = `今日真實好感度：${latestScore} 分`;
+                document.getElementById('affectionDisplaySub').innerText = '已開啟雙方坦誠模式，顯示對方今日原始打分';
+            } else {
+                document.getElementById('affectionDisplayMain').innerText = bandInfo.range;
+                document.getElementById('affectionDisplaySub').innerText = '每天由對方隨手打卡記錄的真實感受';
+            }
+
+            const container = document.getElementById('trendChartContainer');
+            const w = 400;
+            const h = 110;
+            const padX = 24;
+            const padY = 18;
+            const denom = Math.max(1, data.length - 1);
+            const points = data.map((d, idx) => {
+                const x = padX + (idx / denom) * (w - padX * 2);
+                const y = h - padY - ((d.score - 30) / 70) * (h - padY * 2);
+                return { x, y, ...d };
+            });
+
+            const polylinePoints = points.map(p => `${p.x},${p.y}`).join(' ');
+            const circlesSvg = points.map(p => {
+                const label = honestModeEnabled ? `${p.score}` : `${Math.floor(p.score / 10) * 10}+`;
+                return `
+                    <g>
+                        <circle cx="${p.x}" cy="${p.y}" r="4" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5" />
+                        <text x="${p.x}" y="${p.y - 8}" text-anchor="middle" font-size="9" font-weight="bold" fill="#334155">${label}</text>
+                        <text x="${p.x}" y="${h - 2}" text-anchor="middle" font-size="8.5" fill="#94a3b8">${p.date}</text>
+                    </g>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
+                    <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="#e2e8f0" stroke-width="1" />
+                    <polyline fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polylinePoints}" />
+                    ${circlesSvg}
+                </svg>
+            `;
+        }
+
+        function renderPositioning() {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            document.getElementById('myCustomPosInput').value = f.myCustomPosition;
+            document.getElementById('friendCustomPosDisplay').innerText = f.friendCustomPosition;
+        }
+
+        async function saveMyCustomPosition() {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            const val = document.getElementById('myCustomPosInput').value.trim();
+            if (!val) return;
+            f.myCustomPosition = val;
+
+            if (firebaseUser && f.isCloudPair && f.pairDocId) {
+                try {
+                    const pairRef = doc(db, 'artifacts', appId, 'public', 'data', 'friendPairs', f.pairDocId);
+                    await updateDoc(pairRef, {
+                        [`positions.${firebaseUser.uid}`]: val,
+                        updatedAt: Date.now()
+                    });
+                } catch (e) {
+                    console.error('Failed to sync custom position to cloud:', e);
+                }
+            }
+            triggerPushNotification('關係定位已更新 ✨', '你對這段友誼的自訂文字定義已儲存並同步至雲端。');
+        }
+
+        // ==========================================
+        // Tab 2 Logic: Constructive Feedback
+        // ==========================================
+        function renderFeedbackCards() {
+            const f = friendsDatabase[currentFriendKey];
+            const container = document.getElementById('feedbackListContainer');
+            if (!f || !f.feedbacks || f.feedbacks.length === 0) {
+                container.innerHTML = `<div class="col-span-full soft-card rounded-3xl p-8 text-center text-xs text-slate-400">目前還沒有新的溫柔小提醒纸條 🌱</div>`;
+                return;
+            }
+
+            container.innerHTML = f.feedbacks.map(item => `
+                <div class="soft-card rounded-3xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-violet-700 bg-violet-50 px-2.5 py-0.5 rounded-xl">${item.topic}</span>
+                        <span class="text-[10px] text-slate-400">${item.date}</span>
+                    </div>
+                    <p class="text-xs text-slate-700 leading-relaxed">${item.translated}</p>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // Tab 3 Logic: Conflict Buffer & Icebreaker
+        // ==========================================
+        function renderUnlockState() {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            const badge = document.getElementById('unlockStatusBadge');
+            const box = document.getElementById('unlockActionBox');
+            const chatBox = document.getElementById('conflictChatContainer');
+            const list = document.getElementById('chatMessagesList');
+
+            if (f.myUnlocked && f.friendUnlocked) {
+                badge.innerText = '雙方已解鎖溝通 ✨';
+                badge.className = 'text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-700 shrink-0';
+                box.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-semibold text-emerald-800">你與${f.shortName}都點頭準備好了，悄悄話小房間已開啟！</p>
+                        <button onclick="switchView('memories')" class="text-[11px] font-bold text-rose-600 hover:underline shrink-0">看看拍立得</button>
+                    </div>
+                `;
+                chatBox.classList.remove('hidden');
+
+                const msgs = f.messages || [];
+                list.innerHTML = msgs.length === 0
+                    ? `<p class="text-[11px] text-slate-400 text-center py-4">悄悄話小房間已開啟，傳送第一句真誠對話吧 💬</p>`
+                    : msgs.map(m => {
+                        const isMine = firebaseUser && m.senderUid === firebaseUser.uid;
+                        return `<div class="p-3 rounded-2xl text-xs max-w-[85%] ${isMine ? 'bg-gradient-to-r from-violet-500 to-rose-400 text-white ml-auto' : 'bg-white text-slate-700 border border-slate-100'}">${m.text}</div>`;
+                    }).join('');
+                list.scrollTop = list.scrollHeight;
+            } else {
+                badge.innerText = '等兩個人點頭';
+                badge.className = 'text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full bg-amber-100/80 text-amber-700 shrink-0';
+                chatBox.classList.add('hidden');
+                box.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-600">你的溝通意願：</span>
+                            <span class="font-bold ${f.myUnlocked ? 'text-emerald-600' : 'text-slate-400'}">${f.myUnlocked ? '已點頭願意聊聊 ✨' : '尚未點頭'}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-600">${f.shortName}的溝通意願：</span>
+                            <span class="font-bold ${f.friendUnlocked ? 'text-emerald-600' : 'text-slate-400'}">${f.friendUnlocked ? '已點頭願意聊聊 ✨' : '尚未點頭'}</span>
+                        </div>
+                        <div class="pt-1">
+                            <button onclick="toggleMyUnlock()" class="w-full py-2.5 bg-gradient-to-r from-violet-500 to-rose-400 hover:opacity-95 text-white text-xs font-bold rounded-2xl transition">
+                                ${f.myUnlocked ? '先暫停一下' : '我準備好可以聊聊了 💛'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        async function toggleMyUnlock() {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            f.myUnlocked = !f.myUnlocked;
+            renderUnlockState();
+
+            if (firebaseUser && f.isCloudPair && f.pairDocId) {
+                try {
+                    const pairRef = doc(db, 'artifacts', appId, 'public', 'data', 'friendPairs', f.pairDocId);
+                    await updateDoc(pairRef, {
+                        [`unlocked.${firebaseUser.uid}`]: f.myUnlocked
+                    });
+                } catch (e) {
+                    console.error('Failed updating unlock status in Firestore:', e);
+                }
+            }
+        }
+
+        async function sendConflictMessage() {
+            const input = document.getElementById('conflictChatInput');
+            const text = input.value.trim();
+            if (!text) return;
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            const newMsg = {
+                senderUid: firebaseUser ? firebaseUser.uid : 'local',
+                text: text,
+                createdAt: Date.now()
+            };
+            f.messages = [...(f.messages || []), newMsg];
+            input.value = '';
+            renderUnlockState();
+
+            if (firebaseUser && f.isCloudPair && f.pairDocId) {
+                try {
+                    const pairRef = doc(db, 'artifacts', appId, 'public', 'data', 'friendPairs', f.pairDocId);
+                    await updateDoc(pairRef, {
+                        messages: f.messages
+                    });
+                } catch (e) {
+                    console.error('Failed sending message to Firestore:', e);
+                }
+            }
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function sendGreeting(typeLabel, messageText) {
+            const f = friendsDatabase[currentFriendKey];
+            closeModal('greetingModal');
+            triggerPushNotification(
+                `已傳送「${typeLabel}」小問候 💌`,
+                stealthPushEnabled ? `訊息已溫和傳遞給對方：「${messageText}」` : `已傳送給 ${f ? f.shortName : '好朋友'}：「${messageText}」`
+            );
+        }
+
+        // ==========================================
+        // Tab 4 Logic: Shared & Private Photo Album
+        // ==========================================
+        function setPhotoFilter(filterType) {
+            currentPhotoFilter = filterType;
+            const btnShared = document.getElementById('filter-shared');
+            const btnPrivate = document.getElementById('filter-private');
+
+            if (filterType === 'shared') {
+                btnShared.className = 'px-3.5 py-1.5 rounded-xl bg-violet-100 text-violet-700 transition flex items-center gap-1';
+                btnPrivate.className = 'px-3.5 py-1.5 rounded-xl text-slate-500 hover:text-slate-800 transition flex items-center gap-1';
+            } else {
+                btnPrivate.className = 'px-3.5 py-1.5 rounded-xl bg-slate-800 text-white transition flex items-center gap-1';
+                btnShared.className = 'px-3.5 py-1.5 rounded-xl text-slate-500 hover:text-slate-800 transition flex items-center gap-1';
+            }
+            renderSharedPhotos();
+        }
+
+        async function togglePhotoVisibility(photoIndex) {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+            const photo = f.photos[photoIndex];
+            if (!photo) return;
+
+            photo.visibility = photo.visibility === 'shared' ? 'private' : 'shared';
+            renderSharedPhotos();
+
+            if (firebaseUser && f.isCloudPair && f.pairDocId) {
+                try {
+                    const pairRef = doc(db, 'artifacts', appId, 'public', 'data', 'friendPairs', f.pairDocId);
+                    await updateDoc(pairRef, {
+                        photos: f.photos
+                    });
+                } catch (e) {
+                    console.error('Failed updating photo visibility in Firestore:', e);
+                }
+            }
+
+            triggerPushNotification(
+                '照片可見權限已更新',
+                photo.visibility === 'shared'
+                    ? `已設為「兩個人一起看」，${f.shortName} 現在也能看到這張照片。`
+                    : '已轉為「只有自己看」，對方將無法再瀏覽此照片。'
+            );
+        }
+
+        function renderSharedPhotos() {
+            const f = friendsDatabase[currentFriendKey];
+            const grid = document.getElementById('sharedPhotoGrid');
+            if (!f) {
+                grid.innerHTML = '';
+                return;
+            }
+            const sharedCount = f.photos.filter(p => p.visibility === 'shared').length;
+            const privateCount = f.photos.filter(p => p.visibility === 'private').length;
+
+            document.getElementById('sharedPhotoCount').innerText = sharedCount;
+            document.getElementById('privatePhotoCount').innerText = privateCount;
+
+            const filteredPhotos = f.photos
+                .map((photo, index) => ({ ...photo, originalIndex: index }))
+                .filter(p => p.visibility === currentPhotoFilter);
+
+            if (filteredPhotos.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full soft-card rounded-3xl p-8 text-center border border-dashed border-slate-300 space-y-1.5">
+                        <p class="text-xs font-bold text-slate-700">${currentPhotoFilter === 'shared' ? '還沒有兩個人一起看的照片 📸' : '還沒有只有自己看的私密照片 🔒'}</p>
+                        <p class="text-[11px] text-slate-400">點擊右上方「放張新照片」即可新增回憶或個人小日記</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filteredPhotos.map(photo => {
+                const isShared = photo.visibility === 'shared';
+                return `
+                <div class="soft-card rounded-3xl overflow-hidden flex flex-col">
+                    <div class="aspect-square bg-slate-100 overflow-hidden relative">
+                        <img src="${photo.url}" alt="${photo.caption}" class="w-full h-full object-cover hover:scale-105 transition duration-300" onerror="this.src='https://placehold.co/400x400/e2e8f0/475569?text=Memory'">
+                        <span class="absolute top-2 left-2 text-[10px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-md ${isShared ? 'bg-violet-600/85 text-white' : 'bg-slate-900/85 text-slate-100'} flex items-center gap-1">
+                            <i data-lucide="${isShared ? 'users' : 'lock'}" class="w-2.5 h-2.5"></i>
+                            ${isShared ? '一起看' : '自己看'}
+                        </span>
+                    </div>
+                    <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                        <p class="text-xs font-semibold text-slate-800 line-clamp-2">${photo.caption}</p>
+                        <div class="flex items-center justify-between pt-1.5 border-t border-slate-100">
+                            <span class="text-[10px] text-slate-400">${photo.date}</span>
+                            <button onclick="togglePhotoVisibility(${photo.originalIndex})" class="text-[10px] font-bold text-violet-600 hover:underline">
+                                ${isShared ? '改為私密' : '設為一起看'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+
+        function openAddPhotoModal() {
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) {
+                triggerPushNotification('請先連上好朋友', '連上好朋友後就能上傳你們的拍立得回憶囉 📸');
+                return;
+            }
+            document.getElementById('photoFileInput').value = '';
+            document.getElementById('photoCaptionInput').value = '';
+            const radio = document.querySelector(`input[name="photoVisibility"][value="${currentPhotoFilter}"]`);
+            if (radio) radio.checked = true;
+            document.getElementById('addPhotoModal').classList.remove('hidden');
+        }
+
+        function confirmAddPhoto() {
+            const fileInput = document.getElementById('photoFileInput');
+            const caption = document.getElementById('photoCaptionInput').value.trim() || '記錄當下的心情與時刻 ✨';
+            const visibilityInput = document.querySelector('input[name="photoVisibility"]:checked');
+            const visibility = visibilityInput ? visibilityInput.value : 'shared';
+            const f = friendsDatabase[currentFriendKey];
+            if (!f) return;
+
+            const addPhotoEntry = async (imgUrl) => {
+                const newPhoto = {
+                    url: imgUrl,
+                    caption: caption,
+                    date: new Date().toLocaleDateString('zh-TW'),
+                    visibility: visibility,
+                    ownerUid: firebaseUser ? firebaseUser.uid : 'local'
+                };
+                f.photos.unshift(newPhoto);
+
+                if (firebaseUser && f.isCloudPair && f.pairDocId) {
+                    try {
+                        const pairRef = doc(db, 'artifacts', appId, 'public', 'data', 'friendPairs', f.pairDocId);
+                        await updateDoc(pairRef, {
+                            photos: f.photos
+                        });
+                    } catch (e) {
+                        console.error('Failed saving photo to Firestore:', e);
+                    }
+                }
+
+                closeModal('addPhotoModal');
+                setPhotoFilter(visibility);
+
+                if (visibility === 'shared') {
+                    triggerPushNotification(
+                        '拍立得相簿已更新 📸',
+                        stealthPushEnabled
+                            ? '已同步一張新的回憶照片至雙方共享區。'
+                            : `已與 ${f.shortName} 同步分享新照片：「${caption}」`
+                    );
+                } else {
+                    triggerPushNotification(
+                        '已儲存至私密小日記 🔒',
+                        '此照片僅供你自己查看，不會顯示在對方的相簿中。'
+                    );
+                }
+            };
+
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    addPhotoEntry(e.target.result);
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                const fallbackPhotos = [
+                    'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1506869640319-fe1a24fd76dc?auto=format&fit=crop&w=500&q=80'
+                ];
+                const randomUrl = fallbackPhotos[Math.floor(Math.random() * fallbackPhotos.length)];
+                addPhotoEntry(randomUrl);
+            }
+        }
+
+        // ==========================================
+        // Tab 5 & Security / Push Helpers
+        // ==========================================
+        function toggleStealthPush(enabled) {
+            stealthPushEnabled = enabled;
+            triggerPushNotification(
+                '低調通知設定已更新',
+                enabled ? '已開啟低調通知模式：鎖屏時將隱藏朋友姓名。' : '已關閉低調通知模式：通知將直接顯示好友名字。'
+            );
+        }
+
+        function logoutDevice(btn, deviceName) {
+            btn.closest('.device-item').remove();
+            triggerPushNotification('遠端登出成功', `已強制登出「${deviceName}」的登入工作階段。`);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        let pushTimeout = null;
+        function triggerPushNotification(title, body) {
+            const banner = document.getElementById('pushNotification');
+            document.getElementById('pushTitle').innerText = title;
+            document.getElementById('pushBody').innerText = body;
+
+            banner.classList.remove('hidden', 'push-banner-enter');
+            void banner.offsetWidth;
+            banner.classList.add('push-banner-enter');
+
+            if (pushTimeout) clearTimeout(pushTimeout);
+            pushTimeout = setTimeout(() => {
+                hidePush();
+            }, 3800);
+        }
+
+        function hidePush() {
+            document.getElementById('pushNotification').classList.add('hidden');
+        }
+
+        function lockApp() {
+            currentPin = '';
+            updatePinDots();
+            document.getElementById('pinError').innerText = '';
+            document.getElementById('securityOverlay').classList.remove('hidden');
+        }
+
+        function unlockApp() {
+            document.getElementById('securityOverlay').classList.add('hidden');
+            currentPin = '';
+        }
+
+        function enterPin(digit) {
+            if (currentPin.length < 4) {
+                currentPin += digit;
+                updatePinDots();
+                if (currentPin.length === 4) {
+                    if (currentPin === '1234') {
+                        setTimeout(unlockApp, 150);
+                    } else {
+                        document.getElementById('pinError').innerText = 'PIN 碼錯誤，請重新輸入';
+                        setTimeout(() => {
+                            currentPin = '';
+                            updatePinDots();
+                        }, 600);
+                    }
+                }
+            }
+        }
+
+        function clearPin() {
+            currentPin = currentPin.slice(0, -1);
+            updatePinDots();
+        }
+
+        function updatePinDots() {
+            const dots = document.getElementById('pinDots').children;
+            for (let i = 0; i < 4; i++) {
+                if (i < currentPin.length) {
+                    dots[i].className = 'w-3.5 h-3.5 rounded-full bg-indigo-400 border border-indigo-400';
+                } else {
+                    dots[i].className = 'w-3.5 h-3.5 rounded-full border border-slate-500';
+                }
+            }
+        }
+
+        // Expose functions to global window for inline HTML handlers
+        Object.assign(window, {
+            startGoogleSignIn,
+            triggerRealGoogleOAuth,
+            copyCurrentHostname,
+            selectVerifiedAccount,
+            reselectGoogleAccount,
+            saveUserProfileAndNext,
+            copyMyInviteCode,
+            pairNewFriendByCode,
+            enterMainAppWithFriend,
+            openAddFriendScreen,
+            switchGoogleAccount,
+            selectFriend,
+            switchView,
+            openThemeModal,
+            selectCartoonMascot,
+            handleMascotImageUpload,
+            interactWithMascot,
+            handleThemeImageUpload,
+            applyThemePreset,
+            updateThemeOverlay,
+            toggleHonestMode,
+            setTrendRange,
+            saveMyCustomPosition,
+            toggleMyUnlock,
+            sendConflictMessage,
+            openModal,
+            closeModal,
+            sendGreeting,
+            setPhotoFilter,
+            togglePhotoVisibility,
+            openAddPhotoModal,
+            confirmAddPhoto,
+            toggleStealthPush,
+            logoutDevice,
+            lockApp,
+            unlockApp,
+            enterPin,
+            clearPin,
+            hidePush
+        });
+
+        // Initialize Icons & Auth Listener on Window Load
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+            renderCartoonMascots(null);
+            detectCurrentDeviceLabel();
+            initAuthListener();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
